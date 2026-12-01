@@ -178,6 +178,24 @@ textarea{min-height:96px;resize:vertical}
 .acts .btn{width:100%}
 .status{font-size:14px;color:var(--accent);min-height:1.4em}
 .fine{font-size:13px;color:var(--muted);padding-block:22px 48px}
+
+/* 21st.dev стиліндегі анимация: «Background Paths» (ағып жатқан алтын сызықтар) + тақырыптың blur-reveal + алтын shimmer */
+.hero{position:relative;isolation:isolate}
+.hero-fx{position:absolute;inset:-20px calc(-1 * max(16px, env(safe-area-inset-left,0px)));z-index:-1;pointer-events:none;overflow:hidden;
+  -webkit-mask-image:radial-gradient(120% 90% at 30% 40%,#000 45%,transparent 100%);mask-image:radial-gradient(120% 90% at 30% 40%,#000 45%,transparent 100%)}
+.hero-fx svg{position:absolute;inset:0;width:100%;height:100%}
+.hero-fx path{fill:none;stroke:var(--gold);stroke-linecap:round;animation:flow var(--d) linear infinite;stroke-dasharray:var(--len) var(--len)}
+@keyframes flow{from{stroke-dashoffset:calc(var(--len) * 2)}to{stroke-dashoffset:0}}
+.hero h1{animation:rise 1.1s cubic-bezier(.2,.7,.2,1) both}
+.hero .side{animation:rise 1.1s .25s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;filter:blur(12px);transform:translateY(18px)}to{opacity:1;filter:none;transform:none}}
+.hero h1 em{background:linear-gradient(110deg,var(--gold) 35%,#fff3cf 50%,var(--gold) 65%);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4.5s ease-in-out infinite}
+@keyframes shine{0%{background-position:100% 0}60%,100%{background-position:-50% 0}}
+.btn.main{position:relative;overflow:hidden}
+.btn.main::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-120%);animation:sweep 3.6s 1.4s ease-in-out infinite}
+@keyframes sweep{0%,55%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+@media (prefers-reduced-motion:reduce){.hero-fx path,.hero h1,.hero .side,.hero h1 em,.btn.main::after{animation:none!important}.hero h1 em{color:var(--gold);background:none}}
 </style>
 </head>
 <body>
@@ -194,7 +212,7 @@ textarea{min-height:96px;resize:vertical}
 </header>
 
 <main id="top" class="wrap">
-  <section class="hero">
+  <section class="hero"><div class="hero-fx" aria-hidden="true"><svg id="fxPaths" viewBox="0 0 700 320" preserveAspectRatio="none"></svg></div>
     <div><span class="label" data-t="eyebrow"></span><h1 id="h1"></h1></div>
     <div class="side"><p data-t="lead"></p><div class="ctas"><a class="btn main" href="#order" data-t="order"></a><a class="btn" href="#services" data-t="seeAll"></a></div></div>
   </section>
@@ -390,6 +408,15 @@ textarea{min-height:96px;resize:vertical}
   sel.site=true;sel.plan=1;
   render();
 })();
+</script>
+<script>
+/* Background Paths (21st.dev) — vanilla нұсқасы */
+(function(){var svg=document.getElementById('fxPaths');if(!svg)return;var ns='http://www.w3.org/2000/svg';
+for(var i=0;i<22;i++){var p=document.createElementNS(ns,'path'),o=i*9,
+d='M'+(-380+o)+' '+(-189-i*6)+'C'+(-380+o)+' '+(-189-i*6)+' '+(-312+o)+' '+(216-i*6)+' '+(152+o)+' '+(343-i*6)+'C'+(616+o)+' '+(470-i*6)+' '+(684+o)+' '+(875-i*6)+' '+(684+o)+' '+(875-i*6);
+p.setAttribute('d',d);p.setAttribute('stroke-width',(0.5+i*0.04).toFixed(2));p.setAttribute('opacity',(0.08+i*0.018).toFixed(3));
+p.setAttribute('transform','translate(60,-120) scale(1.05)');
+p.style.setProperty('--len','1400');p.style.setProperty('--d',(18+(i*7)%14)+'s');p.style.animationDelay=(-i*1.3)+'s';svg.appendChild(p);}})();
 </script>
 </body>
 </html>

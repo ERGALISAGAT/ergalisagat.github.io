@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ойық руының шежіресі 3D</title>
+<meta name="claude:search" content="Interactive 3D genealogy of the Kazakh Oyyk (Ойық) clan: glowing nodes for ancestors and branches linked top to bottom, from Maiky bi down to the Ysty tribe and the Oyyk branches. Rotate, zoom, click a node for a card with notes; cards can be edited and own branches added. Dark theme, Kazakh interface. Also called shezhire.">
+<style>
+:root{--bg:#0b1020;--panel:#141a2e;--ink:#eef1fa;--mute:#8d96b5;--line:#2a3354;--gold:#ffcf66}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 30%,#18204a 0%,var(--bg) 70%);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#top{position:fixed;top:0;left:0;right:0;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
+#top>*{pointer-events:auto}
+h1{font-size:16px;margin:0 8px 0 0;font-weight:700}
+.btn{background:rgba(20,26,46,.85);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;backdrop-filter:blur(6px)}
+.btn:hover{border-color:var(--gold)}
+.btn.on{background:var(--gold);color:#1a1630;border-color:var(--gold)}
+#list{position:fixed;left:0;right:0;bottom:0;padding:10px 12px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
+#list .btn{white-space:nowrap;flex:none;border-left-width:3px}
+#legend{position:fixed;left:12px;top:52px;font-size:12px;color:var(--mute);display:grid;gap:4px;pointer-events:none;background:rgba(11,16,32,.55);padding:8px 10px;border-radius:12px}
+#legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+#tag{position:fixed;right:12px;bottom:58px;color:var(--mute);font-size:11px;pointer-events:none;text-align:right;max-width:46vw}
+#card{position:fixed;top:56px;right:12px;bottom:58px;width:340px;max-width:calc(100vw - 24px);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;overflow:auto;transform:translateX(120%);transition:transform .3s ease;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+#card.open{transform:none}
+#card .x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--mute);font-size:22px;cursor:pointer;line-height:1}
+.av{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;font-size:28px;font-weight:700;color:#0b1020;margin-bottom:10px}
+#card h2{margin:0;font-size:21px}
+.role{color:var(--gold);font-size:13px;margin-top:2px}
+.rows{margin:14px 0;display:grid;gap:8px}
+.row{display:flex;gap:10px;font-size:14px}.row b{color:var(--mute);font-weight:500;min-width:92px}
+.note{background:rgba(255,255,255,.04);border-radius:12px;padding:10px 12px;font-size:14px;color:#d5daee;white-space:pre-wrap}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--mute);margin:16px 0 6px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:4px 10px;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--gold)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.acts .btn{font-size:12.5px}
+.btn.danger:hover{border-color:#ff6b6b;color:#ff9b9b}
+#card label{display:block;font-size:12px;color:var(--mute);margin:10px 0 3px}
+#card input,#card textarea,#card select{width:100%;background:#0e1326;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px}
+#card textarea{min-height:90px;resize:vertical}
+@media (max-width:700px){
+ #card{top:auto;left:8px;right:8px;bottom:56px;width:auto;max-width:none;max-height:58vh;transform:translateY(130%)}
+ #card.open{transform:none}
+ #legend{font-size:11px;padding:6px 8px}
+ #tag{display:none}
+}
+</style>
+<canvas id="c"></canvas>
+<div id="top">
+ <h1>🌳 Ойық шежіресі</h1>
+ <button class="btn on" id="rot">Айналу</button>
+ <button class="btn" id="home">Бәрі</button>
+ <button class="btn" id="me">Мен · Ергали</button>
+ <button class="btn on" id="pth">Жолым</button>
+ <button class="btn" id="reset">Бастапқыға қайту</button>
+</div>
+<div id="legend"></div>
+<aside id="card" aria-live="polite"></aside>
+<div id="list"></div>
+<div id="tag">Шежіре нұсқалары әртүрлі: бөлек түспен көрсетілген. Қызылқұрттан төмен — tumalas.kz. Өзгерістер осы браузерде сақталады.</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const KEY='shezhire-oyik-v3', GAP=2.8;
+const TIP='Бұл ата туралы қосымша дерек әзірше жоқ. Өз үйіңнің шежіресімен толықтыр (✎ Өңдеу).';
+const KINDS={
+ a:{n:'Түп аталар',c:0xffcf66},
+ c:{n:'Көрші тайпалар',c:0x8da2ff},
+ o:{n:'Ысты → Ойық',c:0x3fe0c5},
+ t:{n:'Тілік',c:0xb08cff},
+ x:{n:'Ойық аталары: 1-нұсқа (Уикипедия)',c:0x4fb3ff},
+ y:{n:'Ойық аталары: 2-нұсқа (alashainasy.kz)',c:0xff8fb1},
+ u:{n:'Өзің қосқан тармақ',c:0x9bffb0},
+ p:{n:'Менің ата жолым (tumalas.kz)',c:0xff9f43},
+ w:{n:'Бүйір тармақтар (tumalas.kz)',c:0x9aa8d8},
+ m:{n:'Мен — Ергали',c:0xffffff}
+};
+const GL=['Түп ата','Майкы ұлы','Бахтияр ұлдары','Ойсыл ұлдары','Тайпалар','Ысты ұлдары','Ойық тармақтары','Қызылқұрт ұрпағы'];
+const SAMPLE=[
+ {id:'maiky',n:'Майкы би',g:'a',sub:'Үйсін бабасы',role:'Шежірелік түп ата (бір нұсқа бойынша)',tag:'',src:'З. Садибеков шежіресі, Уикипедия (ru) «Ысты»',note:'Бір шежіре нұсқасы бойынша үйсіндердің бабасы — моңғолдың ушин (хушин) тайпасынан шыққан Майкы би.',gen:0,x:-3,z:0,par:[]},
+ {id:'bakh',n:'Бахтияр',g:'a',sub:'Майкының ұлы',role:'Ойсыл мен Үйсілдің әкесі',tag:'',src:'З. Садибеков шежіресі',note:'Екі ұлы бар: Ойсыл және Үйсіл.',gen:1,x:-3,z:0,par:['maiky']},
+ {id:'oysyl',n:'Ойсыл',g:'a',sub:'Бахтияр ұлы',role:'Үш ұлдың әкесі',tag:'',src:'З. Садибеков шежіресі',note:'Ұлдары: Жалмамбет (Ошақтының әкесі), Жарымбет (Шапыраштының әкесі), Жарас (Ыстының әкесі).',gen:2,x:-6.5,z:0,par:['bakh']},
+ {id:'uysil',n:'Үйсіл',g:'c',sub:'Бахтияр ұлы',role:'Ойсылдың ағайыны',tag:'',src:'З. Садибеков шежіресі',note:'Дереккөз үзінділерінде Үйсілдің ұрпағы толық берілмеген. '+TIP,gen:2,x:1,z:3,par:['bakh']},
+ {id:'zhalm',n:'Жалмамбет',g:'c',sub:'Ойсыл ұлы',role:'Ошақтының әкесі',tag:'',src:'З. Садибеков шежіресі',note:'',gen:3,x:-11,z:-2,par:['oysyl']},
+ {id:'zharym',n:'Жарымбет',g:'c',sub:'Ойсыл ұлы',role:'Шапыраштының әкесі',tag:'',src:'З. Садибеков шежіресі',note:'',gen:3,x:-7.5,z:-2,par:['oysyl']},
+ {id:'zharas',n:'Жарас',g:'o',sub:'Ойсыл ұлы',role:'Ыстының әкесі',tag:'',src:'З. Садибеков шежіресі',note:'',gen:3,x:-3.5,z:0,par:['oysyl']},
+ {id:'oshakty',n:'Ошақты',g:'c',sub:'Жалмамбет ұрпағы',role:'Көрші тайпа',tag:'',src:'З. Садибеков шежіресі',note:'Шежіре бойынша Ысты мен Ошақты — ағайын тайпалар.',gen:4,x:-11,z:-2,par:['zhalm']},
+ {id:'shapyr',n:'Шапырашты',g:'c',sub:'Жарымбет ұрпағы',role:'Көрші тайпа',tag:'',src:'З. Садибеков шежіресі',note:'Шежіре бойынша Ысты мен Шапырашты — ағайын тайпалар.',gen:4,x:-7.5,z:-2,par:['zharym']},
+ {id:'ysty',n:'Ысты',g:'o',sub:'Ұлы жүз · тайпа',role:'Ойық пен Тіліктің әкесі',tag:'Жауатар · көсеу (/)',src:'Уикипедия (kk), alashainasy.kz',note:'Шежіре бойынша Ысты екі атаға тарайды: Ойық және Тілік. Ұлы жүздің құрамына кіреді.\n\nБасқа нұсқа: бір деректе Ысты Бәйдібектің немересі деп айтылады, яғни жоғарыдағы тізбектен өзгеше.\n\ntumalas.kz бойынша жол қысқа: Алаш → Ұлы жүз → Ысты → Қоспанбет Ойық және Доспанбет Тілік. Төмендегі ата жолың осы сайттан алынған.',gen:4,x:-3.5,z:0,par:['zharas']},
+ {id:'oyik',n:'Ойық',g:'o',sub:'Ысты атасы',role:'Осы шежірелік ағаштың басты ру',tag:'Жауатар · көсеу (/)',src:'Уикипедия (kk), on.kz, alashainasy.kz',note:'Ұраны — «Жауатар», таңбасы — көсеу.\n\nXIX ғасырда Ойық Верный мен Әулиеата уездерінде, Шымкент өңірінде көп қоныстанған; сан жағынан Тіліктен басым болған.\n\nӘртүрлі дереккөзде Ойықтың аталары әртүрлі аталады — төмендегі нұсқаларды қара.\n\ntumalas.kz бойынша аты — Қоспанбет Ойық; төрт ата: Қызылқұрт (Өрбай), Көкшекөз (Орбай), Аузыүсіген (Зорбай), Сатек.',gen:5,x:-5.5,z:0,par:['ysty']},
+ {id:'tilik',n:'Тілік',g:'t',sub:'Ысты атасы',role:'Ойықтың ағайыны',tag:'',src:'Уикипедия (kk), tumalas.kz',note:'Ыстының екінші атасы; tumalas.kz-те — Доспанбет Тілік. '+TIP,gen:5,x:1.5,z:0,par:['ysty']},
+ {id:'satek',n:'Сәтек',g:'x',sub:'Ойық аталары · 1-нұсқа',role:'Ойықтың ұрпағы',tag:'',src:'Уикипедия (kk, ru)',note:TIP,gen:6,x:-11.5,z:3.5,par:['oyik']},
+ {id:'kokshe',n:'Көкшекөз',g:'x',sub:'Ойық аталары · 1-нұсқа',role:'Ойықтың ұрпағы',tag:'',src:'Уикипедия (kk, ru)',note:TIP,gen:6,x:-8.7,z:3.5,par:['oyik']},
+ {id:'kyzyl',n:'Қызылқұрт',g:'p',sub:'Ойық аталары · 1-нұсқа',role:'Ойықтың ұрпағы · төменгі тармақтар ашылған',tag:'',src:'Уикипедия (kk, ru); ok.ru «ШЕЖІРЕ» тобы',note:'Бір шежіре жазбасында Қызылқұрттың екінші аты — Өрбай, ал Көкшекөздікі — Орбай деп берілген.\n\nБес ұлы: Ұлан, Алдамұрат (Күсей), Есіркеп, Есмұрат, Жанай. Ата жолың Есіркеп арқылы төмен түседі (tumalas.kz).\n\nЕскерту: Кіші жүздің Байұлы құрамында да «Қызылқұрт» руы бар — ол өз алдына басқа ру, оны Ойықтың Қызылқұртымен шатастырма.',gen:6,x:-5.9,z:3.5,par:['oyik']},
+ {id:'ulan',n:'Ұлан',g:'x',sub:'Қызылқұрт ұлы',role:'Қызылқұрттың ұрпағы',tag:'',src:'ok.ru «ШЕЖІРЕ» тобындағы жазба (расталмаған)',note:TIP,gen:7,x:-10.1,z:3.5,par:['kyzyl']},
+ {id:'aldam',n:'Алдамұрат',g:'x',sub:'Қызылқұрт ұлы',role:'Қызылқұрттың ұрпағы',tag:'',src:'ok.ru «ШЕЖІРЕ» тобындағы жазба (расталмаған)',note:'Жазбада аты жақшамен «Күсей» деп қосақталған.\n\n'+TIP,gen:7,x:-7.3,z:3.5,par:['kyzyl']},
+ {id:'esirkep',n:'Есіркеп',g:'p',sub:'Қызылқұрт ұлы',role:'Қызылқұрттың ұрпағы',tag:'',src:'ok.ru «ШЕЖІРЕ» тобындағы жазба (расталмаған)',note:'Төрт ұлы: Жиеншора, Қосмұрат, Алдамұрат, Есмұрат. Ата жолың Жиеншора арқылы төмен жалғасады (tumalas.kz).',gen:7,x:-4.5,z:3.5,par:['kyzyl']},
+ {id:'esmurat',n:'Есмұрат',g:'x',sub:'Қызылқұрт ұлы',role:'Қызылқұрттың ұрпағы',tag:'',src:'ok.ru «ШЕЖІРЕ» тобындағы жазба (расталмаған)',note:TIP,gen:7,x:-1.7,z:3.5,par:['kyzyl']},
+ {id:'auyz',n:'Ауызүсіген',g:'x',sub:'Ойық аталары · 1-нұсқа',role:'Ойықтың ұрпағы',tag:'',src:'Уикипедия (kk, ru)',note:TIP,gen:6,x:-3.1,z:3.5,par:['oyik']},
+ {id:'bayygan',n:'Байыған',g:'x',sub:'Ойық аталары · 1-нұсқа',role:'Ойықтың ұрпағы',tag:'',src:'Уикипедия (kk)',note:'Тек қазақша Уикипедияда аталады. '+TIP,gen:6,x:-.3,z:3.5,par:['oyik']},
+ {id:'kemesh',n:'Кемеш',g:'x',sub:'Ойық аталары · 1-нұсқа',role:'Ойықтың ұрпағы',tag:'',src:'Уикипедия (kk)',note:'Тек қазақша Уикипедияда аталады. '+TIP,gen:6,x:2.5,z:3.5,par:['oyik']},
+ {id:'esim',n:'Есім',g:'y',sub:'Ойық аталары · 2-нұсқа',role:'Ойықтың ұрпағы',tag:'',src:'alashainasy.kz «Шежіре — Ысты руы»',note:TIP,gen:6,x:-10,z:-4,par:['oyik']},
+ {id:'malay',n:'Малай',g:'y',sub:'Ойық аталары · 2-нұсқа',role:'Ойықтың ұрпағы',tag:'',src:'alashainasy.kz «Шежіре — Ысты руы»',note:TIP,gen:6,x:-7,z:-4,par:['oyik']},
+ {id:'taz',n:'Таз',g:'y',sub:'Ойық аталары · 2-нұсқа',role:'Ойықтың ұрпағы',tag:'',src:'alashainasy.kz «Шежіре — Ысты руы»',note:TIP,gen:6,x:-4,z:-4,par:['oyik']},
+ {id:'kulan',n:'Құланшы',g:'y',sub:'Ойық аталары · 2-нұсқа',role:'Ойықтың ұрпағы',tag:'',src:'alashainasy.kz «Шежіре — Ысты руы»',note:TIP,gen:6,x:-1,z:-4,par:['oyik']}
+];
+SAMPLE.push({id:'zhanay',n:'Жанай',g:'x',sub:'Қызылқұрт ұлы',role:'Қызылқұрттың ұрпағы',tag:'',src:'tumalas.kz (скриншот)',note:TIP,gen:7,x:1.1,z:3.5,par:['kyzyl']});
+{const SRC='tumalas.kz (өзің жіберген скриншоттар)';
+ const LV=[
+  {k:['Жиеншора','Қосмұрат','Алдамұрат','Есмұрат'],p:0},
+  {k:['Шоғайдар','Бегісей','Жайылмыс','Жайылсын Амангелді'],p:0},
+  {k:['Баубек','Жәнібек'],p:0},
+  {k:['Сүйіндік','Байқабыл','Жанғабыл'],p:1},
+  {k:['Естан','Боралдай','Бектібай','Тышқанбай','Сапақ'],p:0},
+  {k:['Аққойлы','Қарақойлы','Байбосын'],p:2},
+  {k:['Әйменбет','Зікірия','Сатылған'],p:0},
+  {k:['Жақып'],p:0},
+  {k:['Сағат'],p:0},
+  {k:['Өсер','Көшер','Көсембек','Батырбек','Ғалымбек','Әлімбек','Жәнібек','Әділбек'],p:6},
+  {k:['Нұрмұхаммед','Нұрсұлтан','Нұрғали','Ергали','Мұқағали'],p:3}
+ ];
+ let parent=SAMPLE.find(q=>q.id==='esirkep');
+ LV.forEach((lv,i)=>{
+  const gen=8+i,z=3.5+2.2*Math.sin(i*.7+.5),px=parent.x+1.2*Math.sin(i*.9+1);let next=null;
+  lv.k.forEach((name,j)=>{
+   const path=j===lv.p,last=gen===18;
+   const id=last&&path?'ergali':'t'+gen+'_'+j;
+   const n={id,n:name,g:path?(last?'m':'p'):'w',sub:parent.n+' ұлы',role:path?(last?'Мен':'Менің ата жолым'):parent.n+'-тың ұлы',tag:'',src:SRC,note:'',gen,x:px+(j-lv.p)*2.8,z,par:[parent.id]};
+   if(gen===17&&path)n.note='Скриншот бойынша — Ергалидің әкесі. Сағаттың сегіз ұлының бірі.';
+   if(last&&path)n.note='Жеті атам: Жәнібек → Сағат → Жақып → Әйменбет → Байбосын → Естан → Байқабыл. Бұл — tumalas.kz-тегі жолым; тармағымды өзім өңдеп толықтыра аламын.';
+   if(last&&!path)n.note='Скриншотта Жәнібектің ұлдары ретінде көрсетілген.';
+   SAMPLE.push(n);if(path)next=n;
+  });
+  parent=next;
+ });
+}
+let P=null;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s)&&s.length)P=s}catch(e){}
+if(!P)P=structuredClone(SAMPLE);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+const by=id=>P.find(p=>p.id===id);
+const kids=p=>P.filter(c=>c.par.includes(p.id));
+const pos=p=>new THREE.Vector3(p.x,-p.gen*GAP,p.z);
+const col=p=>(KINDS[p.g]||KINDS.u).c;
+const CX=-3;
+
+// legend
+{const l=document.getElementById('legend');
+ for(const k of Object.values(KINDS)){const d=document.createElement('div');const i=document.createElement('i');i.style.background='#'+k.c.toString(16).padStart(6,'0');d.append(i,k.n);l.append(d)}}
+
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(50,1,.1,300);
+const HOME={pos:new THREE.Vector3(),tgt:new THREE.Vector3()};
+function setHome(){const mg=Math.max(...P.map(p=>p.gen))*GAP;HOME.tgt.set(CX,-mg/2,0);HOME.pos.set(CX,-mg/2+4,Math.max(40,mg*1.25))}
+setHome();camera.position.copy(HOME.pos);
+const controls=new OrbitControls(camera,canvas);
+controls.target.copy(HOME.tgt);
+controls.enableDamping=true;controls.autoRotate=true;controls.autoRotateSpeed=.5;controls.maxDistance=140;controls.minDistance=4;
+scene.add(new THREE.AmbientLight(0xffffff,.7));
+const dl=new THREE.DirectionalLight(0xffffff,1.1);dl.position.set(8,14,10);scene.add(dl);
+const pl=new THREE.PointLight(0xffcf66,40,40);pl.position.set(CX,-4,8);scene.add(pl);
+{const g=new THREE.BufferGeometry(),n=600,a=new Float32Array(n*3);
+ for(let i=0;i<n*3;i++)a[i]=(Math.random()-.5)*140;
+ g.setAttribute('position',new THREE.BufferAttribute(a,3));
+ scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0x8ea0ff,size:.12,transparent:true,opacity:.6})));}
+
+function label(lines,opts={}){
+ const cv=document.createElement('canvas');cv.width=512;cv.height=160;
+ const x=cv.getContext('2d');x.textAlign='center';x.textBaseline='middle';
+ x.fillStyle=opts.color||'#eef1fa';x.font='700 54px system-ui,sans-serif';
+ x.shadowColor='rgba(0,0,0,.8)';x.shadowBlur=8;
+ x.fillText(lines[0],256,lines[1]?58:80,490);
+ if(lines[1]){x.font='500 32px system-ui,sans-serif';x.fillStyle='#aab3d6';x.fillText(lines[1],256,114,490)}
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));
+ s.scale.set(opts.w||4,(opts.w||4)*160/512,1);return s;
+}
+
+let root=null,nodes=[],selId=null,showPath=true;
+const pathSet=new Set();
+function calcPath(){pathSet.clear();let q=by('ergali');while(q){pathSet.add(q.id);q=q.par[0]?by(q.par[0]):null}}
+function build(){
+ if(root){scene.remove(root);root.traverse(o=>{o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.dispose()}})}
+ root=new THREE.Group();nodes=[];scene.add(root);calcPath();
+ const maxG=Math.max(...P.map(p=>p.gen));
+ for(let g=0;g<=maxG;g++){
+  const l=label([GL[g]||`${g+1}-буын`],{w:3.6,color:'#8d96b5'});l.position.set(Math.min(CX-11.5,...P.filter(q=>q.gen===g).map(q=>q.x))-4,-g*GAP,0);root.add(l);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(14.7,14.8,96),new THREE.MeshBasicMaterial({color:0x2a3354,side:THREE.DoubleSide,transparent:true,opacity:.6}));
+  ring.rotation.x=-Math.PI/2;ring.position.set(CX,-g*GAP-1,0);root.add(ring);
+ }
+ const mats={};
+ for(const p of P){
+  const ps=p.par.map(by).filter(Boolean);if(!ps.length)continue;
+  const hl=showPath&&pathSet.has(p.id);const c=hl?0xffd24a:col(p);const mk=c+(hl?'h':showPath?'d':'n');mats[mk]=mats[mk]||new THREE.LineBasicMaterial({color:c,transparent:true,opacity:hl?1:showPath?.35:.75});
+  const a=pos(ps[0]),b=pos(p);a.y-=.9;b.y+=.9;
+  const mid=a.clone().lerp(b,.5);mid.y=a.y-GAP*.25;
+  root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(new THREE.QuadraticBezierCurve3(a,mid,b).getPoints(28)),mats[mk]));
+ }
+ for(const p of P){
+  const grp=new THREE.Group();grp.position.copy(pos(p));grp.userData.id=p.id;
+  const c=col(p);
+  const sph=new THREE.Mesh(new THREE.SphereGeometry(.8,40,28),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.35,roughness:.35,metalness:.2}));
+  sph.userData.id=p.id;grp.add(sph);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.15,.05,12,56),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0}));
+  ring.rotation.x=Math.PI/2.4;grp.add(ring);grp.userData.ring=ring;
+  const ini=label([(p.n||'?').trim().charAt(0).toUpperCase()],{w:1.3,color:'#0b1020'});ini.position.z=.85;ini.material.depthTest=false;grp.add(ini);
+  const lb=label([p.n||'—',p.sub||''],{w:4.2});lb.position.y=-1.65;lb.material.depthTest=false;lb.renderOrder=5;grp.add(lb);
+  root.add(grp);nodes.push({p,grp,sph});
+ }
+ refreshSel();renderList();
+}
+function refreshSel(){for(const n of nodes){const on=n.p.id===selId;n.grp.userData.ring.material.opacity=on?1:(showPath&&pathSet.has(n.p.id)?.4:0);n.grp.scale.setScalar(on?1.18:1)}}
+
+let fly=null;
+function flyTo(tgt,dist=9){
+ const dir=camera.position.clone().sub(controls.target).normalize();
+ if(Math.abs(dir.y)>.6){dir.y=.25;dir.normalize()}
+ fly={tgt:tgt.clone(),pos:tgt.clone().add(dir.multiplyScalar(dist))};
+}
+controls.addEventListener('start',()=>{fly=null});
+
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let down=null;
+canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}});
+canvas.addEventListener('pointerup',e=>{
+ if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5){down=null;return}down=null;
+ const r=canvas.getBoundingClientRect();
+ mouse.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+ ray.setFromCamera(mouse,camera);
+ const hit=ray.intersectObjects(nodes.map(n=>n.sph))[0];
+ if(hit)select(hit.object.userData.id);
+});
+
+const $=id=>document.getElementById(id);
+const card=$('card');
+function el(tag,props={},...ch){const e=document.createElement(tag);Object.assign(e,props);for(const k of ch)e.append(k);return e}
+const hex=c=>'#'+c.toString(16).padStart(6,'0');
+function renderList(){
+ $('list').replaceChildren(...P.filter(p=>p.gen<=5||pathSet.has(p.id)||p.g==='u').sort((a,b)=>a.gen-b.gen).map(p=>{const b=el('button',{className:'btn',textContent:p.n||'—',onclick:()=>select(p.id)});b.style.borderLeftColor=hex(col(p));return b}));
+}
+function select(id,edit=false){
+ selId=id;const p=by(id);if(!p)return;refreshSel();
+ flyTo(pos(p),10);controls.autoRotate=false;$('rot').classList.remove('on');
+ showCard(p,edit);
+}
+function chips(title,arr){
+ if(!arr.length)return null;
+ const d=el('div');d.append(el('h3',{textContent:title}));
+ const c=el('div',{className:'chips'});
+ for(const q of arr)c.append(el('button',{className:'chip',onclick:()=>select(q.id)},q.n||'—'));
+ d.append(c);return d;
+}
+let delArm=false;
+function showCard(p,edit){
+ card.replaceChildren();delArm=false;
+ card.append(el('button',{className:'x',textContent:'×',title:'Жабу',onclick:closeCard}));
+ const sibs=P.filter(q=>q.id!==p.id&&p.par.length&&q.par.some(i=>p.par.includes(i)));
+ if(!edit){
+  const av=el('div',{className:'av',textContent:(p.n||'?').charAt(0).toUpperCase()});av.style.background=hex(col(p));
+  card.append(av,el('h2',{textContent:p.n||'—'}),el('div',{className:'role',textContent:p.role||''}));
+  const rows=el('div',{className:'rows'});
+  const add=(k,v)=>{if(v)rows.append(el('div',{className:'row'},el('b',{textContent:k}),el('span',{textContent:v})))};
+  add('Топ',p.sub);add('Ұран / таңба',p.tag);add('Буын',`${p.gen+1}-буын`);add('Дерек',p.src);
+  card.append(rows);
+  if(p.note)card.append(el('div',{className:'note',textContent:p.note}));
+  for(const c of [chips('Әкесі',p.par.map(by).filter(Boolean)),chips('Ұрпақтары',kids(p)),chips('Аға-інілері',sibs)])if(c)card.append(c);
+  const a=el('div',{className:'acts'});
+  a.append(el('button',{className:'btn',textContent:'✎ Өңдеу',onclick:()=>showCard(p,true)}),
+   el('button',{className:'btn',textContent:'+ Тармақ қосу',onclick:()=>addChild(p)}));
+  const del=el('button',{className:'btn danger',textContent:'Жою',onclick:()=>{if(!delArm){delArm=true;del.textContent='Растау: жою?';return}removeP(p)}});
+  a.append(del);card.append(a);
+ }else{
+  const f=(lab,key)=>{const i=el('input',{type:'text',value:p[key]??''});i.addEventListener('input',()=>{p[key]=i.value});return [el('label',{textContent:lab}),i]};
+  card.append(el('h2',{textContent:'Карточканы өңдеу'}),...f('Аты','n'),...f('Кім екені','role'),...f('Топ / қысқаша жол','sub'),...f('Ұран / таңба','tag'),...f('Дерек','src'));
+  const sel=el('select');for(const [k,v] of Object.entries(KINDS))sel.append(el('option',{value:k,textContent:v.n}));
+  sel.value=KINDS[p.g]?p.g:'u';sel.onchange=()=>{p.g=sel.value};
+  card.append(el('label',{textContent:'Түсі / түрі'}),sel);
+  const ta=el('textarea',{value:p.note||''});ta.addEventListener('input',()=>{p.note=ta.value});
+  card.append(el('label',{textContent:'Жазба / әңгіме'}),ta);
+  card.append(el('div',{className:'acts'},el('button',{className:'btn on',textContent:'Дайын',onclick:()=>{save();build();showCard(p,false)}})));
+ }
+ card.classList.add('open');
+}
+function closeCard(){card.classList.remove('open');selId=null;refreshSel()}
+function free(gen,x,z){let t=0;
+ while(t++<40&&P.some(q=>q.gen===gen&&Math.abs(q.x-x)<2.6&&Math.abs(q.z-z)<2.2))x+=(t%2?1:-1)*2.8*Math.ceil(t/2);
+ return x}
+const uid=()=>'p'+Math.random().toString(36).slice(2,8);
+function addChild(p){
+ const n={id:uid(),n:'Жаңа ата',g:'u',sub:'',role:'',tag:'',src:'',note:'',gen:p.gen+1,x:free(p.gen+1,p.x,p.z),z:p.z,par:[p.id]};
+ P.push(n);save();build();select(n.id,true);
+}
+function removeP(p){
+ P=P.filter(q=>q.id!==p.id);for(const q of P)q.par=q.par.filter(i=>i!==p.id);
+ if(!P.length)P=structuredClone(SAMPLE);
+ save();closeCard();build();
+}
+$('rot').onclick=e=>{controls.autoRotate=!controls.autoRotate;e.currentTarget.classList.toggle('on',controls.autoRotate)};
+$('home').onclick=()=>{setHome();fly={tgt:HOME.tgt.clone(),pos:HOME.pos.clone()}};
+$('me').onclick=()=>{if(by('ergali'))select('ergali')};
+$('pth').onclick=e=>{showPath=!showPath;e.currentTarget.classList.toggle('on',showPath);build()};
+let rArm=false;
+$('reset').onclick=e=>{const b=e.currentTarget;if(!rArm){rArm=true;b.textContent='Растау: өзгерістер өшеді';setTimeout(()=>{rArm=false;b.textContent='Бастапқыға қайту'},3000);return}
+ rArm=false;b.textContent='Бастапқыға қайту';P=structuredClone(SAMPLE);save();closeCard();build()};
+
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+build();
+
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+ const t=clock.getElapsedTime();
+ if(fly){controls.target.lerp(fly.tgt,.08);camera.position.lerp(fly.pos,.08);
+  if(controls.target.distanceTo(fly.tgt)<.02&&camera.position.distanceTo(fly.pos)<.05)fly=null}
+ for(const n of nodes){n.grp.userData.ring.rotation.z=t*.8;n.sph.position.y=Math.sin(t*1.2+n.grp.position.x)*.08}
+ controls.update();renderer.render(scene,camera);
+});
+</script>
+</body>
+</html>

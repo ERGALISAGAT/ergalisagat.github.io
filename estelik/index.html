@@ -102,6 +102,23 @@ footer{padding:38px 0 14px;color:var(--ink2);font-size:14.5px;text-align:center}
 .bar .tot{flex:1;font-size:14px;color:var(--ink2);line-height:1.25}
 .bar .tot b{display:block;font-family:"Noto Serif",serif;font-size:19px;color:var(--gold2)}
 .bar .btn{padding:13px 18px;font-size:16px;min-height:48px}
+
+.calc{margin-top:4px}
+.prog{height:8px;border-radius:99px;background:rgba(255,246,225,.10);overflow:hidden;margin:10px 0 6px}
+.prog i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--gold-d),var(--gold2));box-shadow:0 0 14px rgba(217,178,107,.6);transition:width .35s ease}
+.progL{font-size:13.5px;color:var(--ink2);min-height:20px}
+.formula{margin-top:10px;padding:11px 13px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid var(--line);font-size:14.5px;color:#E9E1D1;line-height:1.5;font-variant-numeric:tabular-nums}
+.formula b{color:var(--gold2)}
+.delta{min-height:28px;margin-top:10px;font-weight:700;font-size:15.5px;color:var(--gold2)}
+.delta.pop{animation:pop .55s cubic-bezier(.2,1.4,.4,1)}
+.delta.minus{color:#8fd9b6}
+@keyframes pop{0%{transform:translateY(8px) scale(.94);opacity:0}100%{transform:none;opacity:1}}
+details.words{margin-top:10px;background:rgba(0,0,0,.18)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 6px}
+.chip{display:inline-flex;gap:6px;align-items:baseline;padding:5px 9px;border-radius:99px;border:1px solid var(--line);background:rgba(255,246,225,.05);font-size:13.5px}
+.chip i{font-style:normal;color:var(--gold2);font-variant-numeric:tabular-nums;font-size:12.5px}
+.chip.free{opacity:.55}
+.wnote{padding:2px 14px 14px;font-size:13px;color:var(--ink2)}
 ::selection{background:rgba(217,178,107,.35)}
 @media (min-width:700px){body{font-size:18px}.hero h1{font-size:42px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
@@ -148,7 +165,14 @@ footer{padding:38px 0 14px;color:var(--ink2);font-size:14.5px;text-align:center}
       <h3 data-i="ownT"></h3>
       <p class="sub" style="margin:0" data-i="ownD"></p>
       <textarea id="own" data-ph="ownPh"></textarea>
-      <div class="meter"><span id="cnt"></span><span><span data-i="priceL"></span> <b id="ownPrice">—</b></span></div>
+      <div class="calc">
+        <div class="meter"><span id="cnt"></span><span><span data-i="priceL"></span> <b id="ownPrice">—</b></span></div>
+        <div class="prog" aria-hidden="true"><i id="progFill"></i></div>
+        <div class="progL" id="progL"></div>
+        <div class="formula" id="formula"></div>
+        <div class="delta" id="delta"></div>
+        <details class="words" id="wordsBox"><summary data-i="wordsT"></summary><div class="chips" id="chips"></div><p class="wnote" data-i="wordsN"></p></details>
+      </div>
     </div>
 
     <div class="note rv" data-i="note"></div>
@@ -196,7 +220,12 @@ const I18N = {
   s3t:"Төлем — видео 1 сағатта",s3d:"Суретті көрген соң төлем деректерін жібереміз. Төлем түскен соң видео шамамен 1 сағатта дайын болады.",
   pickT:"Дайын мәтіндер",pickD:"Мәтінді басыңыз — таңдалады. Баға мәтіннің ұзындығына қарай.",
   more:"Толық оқу",less:"Жасыру",pickL:"Таңдау",pickedL:"Таңдалды",textN:n=>n+"-мәтін",
-  ownT:"Өз мәтініңізді жазыңыз",ownD:"Не айтқысы келетінін өзіңіз жазасыз — баға таңба санына қарай есептеледі.",
+  wordsT:"Әр сөздің бағасы",wordsN:"Әр сөз өз таңбасына қарай есептеледі (сөз + бос орын). Сома тиынға дейін есептеліп, соңында тиын тасталады.",
+  formN:(n,raw,p)=>n+" таңба × 22,84 ₸ = <b>"+raw+" ₸</b> → тиынсыз: <b>"+p+" ₸</b>",
+  formMin:(n,left)=>n+" таңба. Ең төмен баға <b>5 870 ₸</b> — 257 таңбаға дейін. Тағы <b>"+left+" таңба</b> қоссаңыз да баға өзгермейді.",
+  progMin:n=>"Ең төмен бағаға кіретін аймақ: "+n+" / 257 таңба",progOver:n=>"257 таңбадан асты: әр таңба +22,84 ₸",
+  dAdd:(w,c,v)=>(w?"+"+w+" сөз · ":"")+"+"+c+" таңба · +"+v+" ₸",dSub:(w,c,v)=>(w?"−"+w+" сөз · ":"")+"−"+c+" таңба · −"+v+" ₸",dFree:(w,c)=>(w?(w>0?"+":"−")+Math.abs(w)+" сөз · ":"")+(c>0?"+":"−")+Math.abs(c)+" таңба · ең төмен баға ішінде, баға өзгермейді",
+  ownT:"Өз мәтініңізді жазыңыз",ownD:"Баға әр таңбаға тура есептеледі: 1 таңба = 22,84 ₸. Сөз қоссаңыз — баға бірден өседі, алып тастасаңыз — кемиді.",
   ownPh:"Мысалы: Қымбатты балаларым, сендерді сағындым…",chars:n=>n+" таңба",priceL:"Баға:",
   note:"Суретсіз видео жасалмайды: тапсырыстан кейін WhatsApp-та марқұмның бір анық суретін жібересіз. Бір суретте екі адам болса — +2 000 ₸.",
   ordT:"Тапсырысты жіберу",ordD:"Батырманы бассаңыз WhatsApp ашылады, хабарлама дайын тұрады — тек «Жіберу» басасыз.",
@@ -206,7 +235,7 @@ const I18N = {
   faqT:"Жиі сұрақтар",
   faq:[
    ["Бұл не өзі?","Марқұм жақыныңыздың суретінен жасалған қысқа видео: ол мәтіндегі сөздерді өзі айтып тұрғандай сөйлейді. Мәтін — отбасына арналған жылы тілек, сағыныш, бата."],
-   ["Қанша тұрады?","Баға мәтіннің ұзындығына қарай. Ең қысқа дайын мәтін — 5 870 ₸, ортасы — 6 420 ₸, ең толық мәтін — 12 570 ₸. Өз мәтініңізді жазсаңыз, бағасы жоғарыдағы өлшегіште бірден көрінеді."],
+   ["Қанша тұрады?","Баға мәтіннің ұзындығына қарай. Ең қысқа дайын мәтін — 5 870 ₸, ортасы — 6 420 ₸, ең толық мәтін — 12 570 ₸. Өз мәтініңізді жазсаңыз, әр таңба 22,84 ₸ болып есептеледі, баға жоғарыдағы калькуляторда сөз сайын көрінеді."],
    ["Қандай сурет керек?","Бет-жүзі анық көрінетін бір сурет. Жақсы жарықтағы, бетке тура қараған сурет ең жақсы. Суретті тапсырыстан кейін WhatsApp-та жібересіз."],
    ["Екі адамды бір видеоға қосуға бола ма?","Иә, бір суретте екі адам болса — баға 2 000 ₸-ге қымбат. Әр бөлек сурет — бөлек видео."],
    ["Қашан дайын болады?","Төлем түскеннен кейін шамамен 1 сағатта."],
@@ -225,7 +254,12 @@ const I18N = {
   s3t:"Оплата — видео за 1 час",s3d:"После фото пришлём реквизиты. После оплаты видео будет готово примерно за 1 час.",
   pickT:"Готовые тексты",pickD:"Нажмите на текст — он выберется. Цена зависит от длины текста.",
   more:"Читать полностью",less:"Свернуть",pickL:"Выбрать",pickedL:"Выбрано",textN:n=>"Текст "+n,
-  ownT:"Напишите свой текст",ownD:"Что хочет сказать близкий — решаете вы. Цена считается по числу знаков.",
+  wordsT:"Цена каждого слова",wordsN:"Каждое слово считается по своим знакам (слово + пробел). Сумма считается до копеек, в конце копейки отбрасываются.",
+  formN:(n,raw,p)=>n+" знаков × 22,84 ₸ = <b>"+raw+" ₸</b> → без копеек: <b>"+p+" ₸</b>",
+  formMin:(n,left)=>n+" знаков. Минимальная цена <b>5 870 ₸</b> — до 257 знаков. Ещё <b>"+left+" знаков</b> можно добавить без изменения цены.",
+  progMin:n=>"Зона минимальной цены: "+n+" / 257 знаков",progOver:n=>"Больше 257 знаков: каждый знак +22,84 ₸",
+  dAdd:(w,c,v)=>(w?"+"+w+" сл. · ":"")+"+"+c+" знаков · +"+v+" ₸",dSub:(w,c,v)=>(w?"−"+w+" сл. · ":"")+"−"+c+" знаков · −"+v+" ₸",dFree:(w,c)=>(w?(w>0?"+":"−")+Math.abs(w)+" сл. · ":"")+(c>0?"+":"−")+Math.abs(c)+" знаков · в рамках минимальной цены, цена не меняется",
+  ownT:"Напишите свой текст",ownD:"Цена считается точно по знакам: 1 знак = 22,84 ₸. Добавили слово — цена сразу выросла, убрали — снизилась.",
   ownPh:"Например: Дорогие мои дети, я скучаю по вам…",chars:n=>n+" знаков",priceL:"Цена:",
   note:"Без фото видео не делается: после заказа в WhatsApp пришлите одно чёткое фото ушедшего. Если на фото двое — +2 000 ₸.",
   ordT:"Отправить заказ",ordD:"Кнопка откроет WhatsApp с готовым сообщением — останется нажать «Отправить».",
@@ -235,7 +269,7 @@ const I18N = {
   faqT:"Частые вопросы",
   faq:[
    ["Что это?","Короткое видео из фото вашего близкого: он как будто сам произносит слова из текста. Текст — тёплое пожелание, тоска, благословение семье."],
-   ["Сколько стоит?","Цена зависит от длины текста. Самый короткий готовый — 5 870 ₸, средний — 6 420 ₸, самый полный — 12 570 ₸. Свой текст — цена сразу видна в калькуляторе выше."],
+   ["Сколько стоит?","Цена зависит от длины текста. Самый короткий готовый — 5 870 ₸, средний — 6 420 ₸, самый полный — 12 570 ₸. Свой текст — каждый знак стоит 22,84 ₸, цена видна в калькуляторе выше по каждому слову."],
    ["Какое нужно фото?","Одно фото с хорошо видным лицом. Лучше при хорошем свете и лицом в камеру. Фото присылаете в WhatsApp после заказа."],
    ["Можно двоих в одно видео?","Да, если двое на одном фото — +2 000 ₸. Каждое отдельное фото — отдельное видео."],
    ["Когда будет готово?","Примерно через 1 час после оплаты."],
@@ -254,7 +288,9 @@ let open3 = false;
 const T = ()=>I18N[L];
 const fmt = n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g," ");
 const norm = s=>(s||"").replace(/\s+/g," ").trim();
-const priceFor = n=>{const raw=n*(MIN/BASE);return Math.max(Math.ceil(raw/500)*500-130,MIN);};
+const RATE = MIN/BASE;                      // 1 таңба = 5 870 / 257 ≈ 22,84 ₸
+const priceFor = n=>Math.max(MIN, Math.floor(n*MIN/BASE));   // тиын тасталады, ең аз баға 5 870 ₸
+const fmt2 = x=>x.toFixed(2).replace(".",",");
 
 function renderCards(){
   const c=document.getElementById("cards"); c.innerHTML="";
@@ -279,10 +315,43 @@ function current(){
   if(sel){return {label:T().sumReady(sel,fmt(READY[sel])),p:READY[sel],kind:"ready"};}
   return null;
 }
+
+let shown=0, prev={n:0,w:0,p:0}, rollT=null;
+function roll(to){
+  const el=document.getElementById("ownPrice"); if(!to){el.textContent="—";shown=0;return;}
+  const from=shown||to, t0=performance.now(); cancelAnimationFrame(rollT);
+  const step=t=>{const k=Math.min(1,(t-t0)/380), e=1-Math.pow(1-k,3); const v=Math.round(from+(to-from)*e); el.textContent=fmt(v)+" ₸"; if(k<1) rollT=requestAnimationFrame(step); else shown=to;};
+  rollT=requestAnimationFrame(step);
+}
+function renderCalc(o){
+  const n=o.n, txt=norm(document.getElementById("own").value), words=txt?txt.split(" "):[];
+  roll(n?o.p:0);
+  document.getElementById("progFill").style.width=Math.min(100,n/BASE*100)+"%";
+  document.getElementById("progL").textContent=n? (n<=BASE?T().progMin(n):T().progOver(n-BASE)) : "";
+  const f=document.getElementById("formula");
+  f.style.display=n?"block":"none";
+  if(n) f.innerHTML = n<=BASE ? T().formMin(n,BASE-n) : T().formN(n,fmt2(n*RATE).replace(/\B(?=(\d{3})+(?!\d))/g," "),fmt(o.p));
+  // өзгеріс: қосылған / алынған сөз
+  const dEl=document.getElementById("delta");
+  if(n!==prev.n){
+    const dc=n-prev.n, dw=words.length-prev.w, dp=o.p-prev.p;
+    if(prev.n||n){
+      dEl.className="delta pop"+(dc<0?" minus":""); void dEl.offsetWidth;
+      if(dp===0) dEl.textContent=T().dFree(dw,dc);
+      else dEl.textContent=(dc>0?T().dAdd(dw>0?dw:0,dc,fmt(dp)):T().dSub(dw<0?-dw:0,-dc,fmt(-dp)));
+    }
+  }
+  if(!n) dEl.textContent="";
+  prev={n,w:words.length,p:o.p};
+  // әр сөздің бағасы
+  const ch=document.getElementById("chips"); ch.innerHTML="";
+  words.slice(0,160).forEach((w,i)=>{const c=w.length+(i<words.length-1?1:0); const sp=document.createElement("span"); sp.className="chip"+(n<=BASE?" free":""); const b=document.createElement("b"); b.textContent=w; const p=document.createElement("i"); p.textContent=fmt2(c*RATE)+" ₸"; sp.append(b,p); ch.appendChild(sp);});
+  document.getElementById("wordsBox").style.display=n?"block":"none";
+}
 function update(){
   const o=ownInfo();
   document.getElementById("cnt").textContent=T().chars(o.n);
-  document.getElementById("ownPrice").textContent=o.n?fmt(o.p)+" ₸":"—";
+  renderCalc(o);
   const cur=current();
   document.getElementById("sum").textContent=cur?cur.label:T().ordNone;
   document.getElementById("barPrice").textContent=cur?fmt(cur.p)+" ₸":T().none;
